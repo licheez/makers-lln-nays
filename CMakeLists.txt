@@ -3,10 +3,10 @@ cmake_minimum_required(VERSION 3.20)
 option(MAKERS_LLN_NATIVE_TESTS
         "Build native unit tests" OFF)
 
-if(NOT MAKERS_LLN_NATIVE_TESTS)
+if (NOT MAKERS_LLN_NATIVE_TESTS)
     find_program(ARDUINO_CLI NAMES arduino-cli REQUIRED)
     include(cmake/arduino-avr.cmake)
-endif()
+endif ()
 
 project(MakersLlnNays LANGUAGES CXX)
 
@@ -17,7 +17,6 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(makers_lln_nays STATIC
         src/NaysPlayer.cpp
         src/NaysPlayer.h
-        src/infrastructure/ArduinoAdapter.cpp
         src/infrastructure/ArduinoAdapter.h
         src/NaysParser.cpp
         src/NaysParser.h
@@ -26,7 +25,16 @@ add_library(makers_lln_nays STATIC
 
 target_include_directories(makers_lln_nays PUBLIC src)
 
-if(NOT MAKERS_LLN_NATIVE_TESTS)
+if (NOT MAKERS_LLN_NATIVE_TESTS)
+
+    target_sources(makers_lln_nays PRIVATE
+            src/infrastructure/ArduinoAdapter.cpp
+    )
+
+    target_compile_options(makers_lln_nays PRIVATE
+            -Os
+    )
+
     target_include_directories(makers_lln_nays PUBLIC
             "${ARDUINO_CORE}"
             "${ARDUINO_VARIANT}"
@@ -38,4 +46,21 @@ if(NOT MAKERS_LLN_NATIVE_TESTS)
             ARDUINO_${ARDUINO_BOARD}
             ARDUINO_ARCH_AVR
     )
-endif()
+
+endif ()
+
+if (MAKERS_LLN_NATIVE_TESTS)
+
+    include(FetchContent)
+
+    FetchContent_Declare(
+            googletest
+            GIT_REPOSITORY https://github.com/google/googletest.git
+            GIT_TAG release-1.12.1
+    )
+
+    FetchContent_MakeAvailable(googletest)
+
+    enable_testing()
+
+endif ()
