@@ -7,10 +7,12 @@
 
 #include <stdint.h>
 
-namespace makerslln {
-    namespace nays {
-
-        enum class FetchStatus : uint8_t {
+namespace makerslln
+{
+    namespace nays
+    {
+        enum class FetchStatus : uint8_t
+        {
             Success,
             EndOfInput,
             Error
@@ -21,10 +23,12 @@ namespace makerslln {
             PlayNote,
             PlaySilence,
             OctaveUp,
-            OctaveDown
+            OctaveDown,
+            Unrecognized
         };
-
-        enum class Note : uint8_t {
+        
+        enum class Note : uint8_t
+        {
             None,
             Do,
             ReFlat,
@@ -37,28 +41,36 @@ namespace makerslln {
             LaFlat,
             La,
             SiFlat,
-            Si
+            Si,
+            Unrecognized = 255
         };
 
         enum class Duration : uint8_t {
-            None         = 0,
-            Whole        = 1,
-            Half         = 2,
-            Quarter      = 4,
-            Eighth       = 8,
-            Sixteenth    = 16,
-            ThirtySecond = 32,
-            SixtyFourth  = 64
+            None               = 0,
+            SixtyFourth        = 1,
+            ThirtySecond       = 2,
+            DottedThirtySecond = 3,
+            Sixteenth          = 4,
+            DottedSixteenth    = 6,
+            Eighth             = 8,
+            DottedEighth       = 12,
+            Quarter            = 16,
+            DottedQuarter      = 24,
+            Half               = 32,
+            DottedHalf         = 48,
+            Whole              = 64,
+            Unrecognized       = 255
         };
 
-        struct FetchResult {
+        struct FetchResult
+        {
             FetchStatus status;
             Action action;
             Note note;
             Duration duration;
             const char* errorMessage;
+            uint16_t errorPosition;
         };
-
     }
 }
 
