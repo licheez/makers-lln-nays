@@ -39,26 +39,42 @@ namespace makerslln
                 return generateEndOfInputResult();
             }
 
+            // Capture the instruction start before any parser consumes bytes.
+            const auto position = static_cast<uint16_t>(_cursor - _source);
             const Action action = parseAction();
 
             // Delegate each instruction to its dedicated parser. A candidate
             // note is not considered valid until its identifier and duration
             // have both been recognized.
+            FetchResult result;
+
             switch (action)
             {
             case Action::PlayNote:
-                return parseNoteInstruction();
+                result = parseNoteInstruction();
+                break;
 
             case Action::PlaySilence:
-                return parseSilenceInstruction();
+                result = parseSilenceInstruction();
+                break;
 
             case Action::OctaveUp:
             case Action::OctaveDown:
-                return parseOctaveInstruction(action);
+                result = parseOctaveInstruction(action);
+                break;
 
             default:
                 return generateErrorResult("Invalid action");
             }
+
+            // Successful instructions report their starting position.
+            // Errors retain the detection position supplied by their parser.
+            if (result.status == FetchStatus::Success)
+            {
+                result.position = position;
+            }
+
+            return result;
         }
 
         bool NaysParser::isEndOfInput() const
@@ -106,17 +122,22 @@ namespace makerslln
             };
         }
 
-        FetchResult NaysParser::generateEndOfInputResult()
+        FetchResult NaysParser::generateEndOfInputResult() const
         {
-            // End of input carries neither an instruction nor a diagnostic.
-            // Initialize every result field, including the unused error offset.
+            // Report the terminating null byte's offset, including any
+            // trailing whitespace. An absent source has position zero.
+            // Avoid subtracting null pointers when no source is loaded.
+            const auto position = _cursor == nullptr
+                ? static_cast<uint16_t>(0)
+                : static_cast<uint16_t>(_cursor - _source);
+
             return {
                 FetchStatus::EndOfInput,
                 Action::None,
                 Note::None,
                 Duration::None,
                 nullptr,
-                0
+                position
             };
         }
 
@@ -125,8 +146,8 @@ namespace makerslln
             const Note note,
             const Duration duration)
         {
-            // Successful results contain only the supplied instruction data.
-            // The caller has already validated it; this helper does not parse.
+            // The caller has already validated the supplied instruction data.
+            // Leave the position at zero until fetch() assigns the token start.
             return {
                 FetchStatus::Success,
                 action,

@@ -41,6 +41,8 @@ namespace makerslln
              *
              * @pre If source is not null, it points to a valid null-terminated
              *      character array that remains alive and unchanged while being parsed.
+             * @pre Source offsets, including the terminating null byte, must be
+             *      representable as ptrdiff_t and uint16_t.
              * @post Both the source pointer and the cursor point to source.
              *
              * @note No copying, allocation, or syntax validation is performed.
@@ -59,6 +61,12 @@ namespace makerslln
              *         is valid, FetchStatus::EndOfInput if no instruction remains,
              *         or FetchStatus::Error if invalid syntax or duration is detected.
              *
+             * @details The returned position is a zero-based byte offset from the
+             * beginning of the source:
+             * - Success: beginning of the recognized instruction.
+             * - EndOfInput: end of the source, or zero if no source is loaded.
+             * - Error: cursor position when the error is detected.
+             *
              * @post On success, the cursor points to the separator following the
              *       instruction or to the terminating null character.
              * @post At end of input, the cursor is null or points to the terminating
@@ -75,7 +83,7 @@ namespace makerslln
         private:
             /**
              * @brief Non-owning pointer to the beginning of the loaded source.
-             * @details Used as the origin of zero-based error offsets. Null before
+             * @details Used as the origin of zero-based source offsets. Null before
              * loading a source or after load(nullptr).
              */
             const char* _source = nullptr;
@@ -115,37 +123,55 @@ namespace makerslln
             /**
              * @brief Constructs an error result at the current cursor position.
              *
-             * @param message Non-owning pointer to a null-terminated diagnostic message.
-             *                The message must remain valid while the result is in use.
-             * @return An Error result with no action, note, or duration, together with
-             *         the diagnostic message and the zero-based source offset.
+             * @param message Non-owning pointer to a null-terminated diagnostic
+             * message. The message must remain valid while the result is in use.
              *
-             * @pre The source and cursor point into the same valid character array,
-             *      and their difference is representable as ptrdiff_t and uint16_t.
-             * @note The offset is measured in bytes, not Unicode characters. It is the
-             *       detection position, which may differ from the first invalid character.
+             * @return An Error result with no action, note or duration,
+             * together with the diagnostic message and the zero-based
+             * source position.
+             *
+             * @pre The source and cursor point into the same valid character
+             * array, and their difference is representable as ptrdiff_t
+             * and uint16_t.
+             *
+             * @note The position is measured in bytes, not Unicode characters.
+             * It reflects the detection position, which may differ from
+             * the first invalid character.
+             *
              * @note Does not move the cursor or latch an error state.
              */
             FetchResult generateErrorResult(const char* message) const;
 
             /**
              * @brief Constructs a result indicating that no instruction remains.
-             * @return An EndOfInput result with no action, note, duration, or diagnostic.
-             * @note Independent of the parser instance and its cursor.
+             *
+             * @return An EndOfInput result with no action, note, duration
+             * or diagnostic message. The position identifies the end of
+             * the source, or zero if no source is loaded.
+             *
+             * @note Does not move the cursor.
              */
-            static FetchResult generateEndOfInputResult();
+            FetchResult generateEndOfInputResult() const;
 
             /**
              * @brief Constructs a successful musical instruction result.
              *
              * @param action The recognized musical action.
              * @param note The recognized note, or Note::None when not applicable.
-             * @param duration The musical duration, or Duration::None when not applicable.
-             * @return A Success result containing the supplied instruction data, a null
-             *         error message, and a zero error position.
+             * @param duration The musical duration, or Duration::None
+             * when not applicable.
              *
-             * @pre The supplied action and associated fields have already been validated.
-             * @note This helper does not validate its arguments or modify the cursor.
+             * @return A Success result containing the supplied instruction
+             * data, a null error message and an initially zero position.
+             *
+             * @pre The supplied action and associated fields have already
+             * been validated.
+             *
+             * @note The instruction position is assigned by fetch()
+             * before the result is returned to the caller.
+             *
+             * @note This helper does not validate its arguments
+             * or modify the cursor.
              */
             static FetchResult generateSuccessResult(
                 Action action,

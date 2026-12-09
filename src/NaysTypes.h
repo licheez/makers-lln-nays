@@ -42,7 +42,8 @@ namespace makerslln
          * None denotes a non-applicable action; Unrecognized denotes a
          * failed recognition during parsing.
          */
-        enum class Action : uint8_t {
+        enum class Action : uint8_t
+        {
             None, ///< No applicable action.
             PlayNote, ///< Play the specified pitch for the specified duration.
             PlaySilence, ///< Remain silent for the specified duration.
@@ -50,7 +51,7 @@ namespace makerslln
             OctaveDown, ///< Lower the current octave by one.
             Unrecognized ///< An action identifier could not be recognized.
         };
-        
+
         /**
          * @brief Identifies one of the twelve chromatic pitches independently
          * of its octave and duration.
@@ -97,21 +98,22 @@ namespace makerslln
          * The calculation requires a positive tempo and a valid duration.
          * @warning None and Unrecognized are sentinels, not playable durations.
          */
-        enum class Duration : uint8_t {
-            None               = 0, ///< No applicable duration.
-            SixtyFourth        = 1, ///< Sixty-fourth note: 1/16 of a beat.
-            ThirtySecond       = 2, ///< Thirty-second note: 1/8 of a beat.
+        enum class Duration : uint8_t
+        {
+            None = 0, ///< No applicable duration.
+            SixtyFourth = 1, ///< Sixty-fourth note: 1/16 of a beat.
+            ThirtySecond = 2, ///< Thirty-second note: 1/8 of a beat.
             DottedThirtySecond = 3, ///< Dotted thirty-second note: 3/16 of a beat.
-            Sixteenth          = 4, ///< Sixteenth note: 1/4 of a beat.
-            DottedSixteenth    = 6, ///< Dotted sixteenth note: 3/8 of a beat.
-            Eighth             = 8, ///< Eighth note: 1/2 of a beat.
-            DottedEighth       = 12, ///< Dotted eighth note: 3/4 of a beat.
-            Quarter            = 16, ///< Quarter note: 1 beat.
-            DottedQuarter      = 24, ///< Dotted quarter note: 1.5 beats.
-            Half               = 32, ///< Half note: 2 beats.
-            DottedHalf         = 48, ///< Dotted half note: 3 beats.
-            Whole              = 64, ///< Whole note: 4 beats.
-            Unrecognized       = 255 ///< Invalid or unsupported duration.
+            Sixteenth = 4, ///< Sixteenth note: 1/4 of a beat.
+            DottedSixteenth = 6, ///< Dotted sixteenth note: 3/8 of a beat.
+            Eighth = 8, ///< Eighth note: 1/2 of a beat.
+            DottedEighth = 12, ///< Dotted eighth note: 3/4 of a beat.
+            Quarter = 16, ///< Quarter note: 1 beat.
+            DottedQuarter = 24, ///< Dotted quarter note: 1.5 beats.
+            Half = 32, ///< Half note: 2 beats.
+            DottedHalf = 48, ///< Dotted half note: 3 beats.
+            Whole = 64, ///< Whole note: 4 beats.
+            Unrecognized = 255 ///< Invalid or unsupported duration.
         };
 
         /**
@@ -121,15 +123,18 @@ namespace makerslln
          * - Success: action identifies the instruction. A note and a duration
          *   are supplied for PlayNote; only a duration is supplied for
          *   PlaySilence. Octave commands have neither a note nor a duration.
+         *   The position identifies the beginning of the instruction.
          * - EndOfInput: no instruction remains; action, note and duration
-         *   are None, errorMessage is nullptr and errorPosition is zero.
+         *   are None, errorMessage is nullptr and position identifies the
+         *   end of the source, or zero if no source is loaded.
          * - Error: action, note and duration are None; errorMessage and
-         *   errorPosition describe the parsing failure.
+         *   position describe the parsing failure.
          *
          * @note The error message is a non-owning pointer. The structure
          * does not allocate or release memory for it.
-         * @note The error position is a zero-based byte offset from the
-         * beginning of the source. It reflects the parser's cursor when
+         *
+         * @note The position is a zero-based byte offset from the beginning
+         * of the source. On error, it reflects the parser's cursor when
          * the error is reported, not necessarily the first invalid byte.
          */
         struct FetchResult
@@ -139,8 +144,28 @@ namespace makerslln
             Note note; ///< Recognized pitch, or Note::None when not applicable.
             Duration duration; ///< Recognized duration, or Duration::None when not applicable.
             const char* errorMessage; ///< Non-owning error message; nullptr unless status is Error.
-            uint16_t errorPosition; ///< Zero-based byte offset on error; zero otherwise.
+            uint16_t position; ///< Zero-based source offset associated with the fetch outcome.
         };
+
+        /**
+         * @brief Describes the outcome of a melody validation.
+         *
+         * @details A melody is valid when errorMessage is nullptr.
+         * Otherwise, errorMessage describes the validation failure
+         * and errorPosition identifies its location in the source.
+         *
+         * @note The error message is a non-owning pointer. The
+         * structure does not allocate or release memory for it.
+         *
+         * @note The error position is a zero-based byte offset
+         * from the beginning of the source.
+         */
+        struct ValidationResult
+        {
+            const char* errorMessage; ///< Error message, or nullptr on success.
+            uint16_t errorPosition; ///< Error offset; zero on success.
+        };
+
     }
 }
 

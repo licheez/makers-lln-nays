@@ -14,7 +14,7 @@ TEST(NaysParserTests, FetchWithoutLoadingReturnsEndOfInput)
     EXPECT_EQ(Note::None, result.note);
     EXPECT_EQ(Duration::None, result.duration);
     EXPECT_EQ(nullptr, result.errorMessage);
-    EXPECT_EQ(0, result.errorPosition);
+    EXPECT_EQ(0, result.position);
 }
 
 TEST(NaysParserTests, NullSourceReturnsEndOfInput)
@@ -76,7 +76,7 @@ TEST_P(NaysParserNoteTests, RecognizesNote)
     EXPECT_EQ(testCase.expectedNote, result.note);
     EXPECT_EQ(Duration::Quarter, result.duration);
     EXPECT_EQ(nullptr, result.errorMessage);
-    EXPECT_EQ(0, result.errorPosition);
+    EXPECT_EQ(0, result.position);
 
     EXPECT_EQ(FetchStatus::EndOfInput, parser.fetch().status);
 }
@@ -106,7 +106,7 @@ TEST_P(NaysParserSilenceTests, RecognizesSilence)
     EXPECT_EQ(Note::None, result.note);
     EXPECT_EQ(testCase.expectedDuration, result.duration);
     EXPECT_EQ(nullptr, result.errorMessage);
-    EXPECT_EQ(0, result.errorPosition);
+    EXPECT_EQ(0, result.position);
 
     EXPECT_EQ(FetchStatus::EndOfInput, parser.fetch().status);
 }
@@ -136,7 +136,7 @@ TEST_P(NaysParserOctaveTests, RecognizesOctaveInstruction)
     EXPECT_EQ(Note::None, result.note);
     EXPECT_EQ(Duration::None, result.duration);
     EXPECT_EQ(nullptr, result.errorMessage);
-    EXPECT_EQ(0, result.errorPosition);
+    EXPECT_EQ(0, result.position);
 
     EXPECT_EQ(FetchStatus::EndOfInput, parser.fetch().status);
 }
@@ -158,7 +158,7 @@ TEST_P(NaysParserInvalidOctaveTests, RejectsInvalidInstruction)
     EXPECT_EQ(Note::None, result.note);
     EXPECT_EQ(Duration::None, result.duration);
     EXPECT_STREQ("Invalid octave instruction", result.errorMessage);
-    EXPECT_EQ(1, result.errorPosition);
+    EXPECT_EQ(1, result.position);
 }
 
 class NaysParserInvalidActionTests
@@ -178,7 +178,7 @@ TEST_P(NaysParserInvalidActionTests, RejectsInvalidAction)
     EXPECT_EQ(Note::None, result.note);
     EXPECT_EQ(Duration::None, result.duration);
     EXPECT_STREQ("Invalid action", result.errorMessage);
-    EXPECT_EQ(0, result.errorPosition);
+    EXPECT_EQ(0, result.position);
 }
 
 class NaysParserWhitespaceTests
@@ -223,14 +223,14 @@ TEST_P(NaysParserInvalidNoteTests, RejectsInvalidNote)
     EXPECT_EQ(Note::None, result.note);
     EXPECT_EQ(Duration::None, result.duration);
     EXPECT_STREQ("Invalid note", result.errorMessage);
-    EXPECT_EQ(0, result.errorPosition);
+    EXPECT_EQ(0, result.position);
 }
 
 struct InvalidBaseDurationTestCase
 {
     const char* source;
     const char* expectedErrorMessage;
-    uint16_t expectedErrorPosition;
+    uint16_t expectedposition;
 };
 
 class NaysParserInvalidBaseDurationTests
@@ -252,14 +252,14 @@ TEST_P(NaysParserInvalidBaseDurationTests, RejectsInvalidBaseDuration)
     EXPECT_EQ(Note::None, result.note);
     EXPECT_EQ(Duration::None, result.duration);
     EXPECT_STREQ(testCase.expectedErrorMessage, result.errorMessage);
-    EXPECT_EQ(testCase.expectedErrorPosition, result.errorPosition);
+    EXPECT_EQ(testCase.expectedposition, result.position);
 }
 
 struct InvalidDurationModifierTestCase
 {
     const char* source;
     const char* expectedErrorMessage;
-    uint16_t expectedErrorPosition;
+    uint16_t expectedposition;
 };
 
 class NaysParserInvalidDurationModifierTests
@@ -281,7 +281,7 @@ TEST_P(NaysParserInvalidDurationModifierTests, RejectsInvalidModifier)
     EXPECT_EQ(Note::None, result.note);
     EXPECT_EQ(Duration::None, result.duration);
     EXPECT_STREQ(testCase.expectedErrorMessage, result.errorMessage);
-    EXPECT_EQ(testCase.expectedErrorPosition, result.errorPosition);
+    EXPECT_EQ(testCase.expectedposition, result.position);
 }
 
 INSTANTIATE_TEST_SUITE_P(
