@@ -63,4 +63,17 @@ if (MAKERS_LLN_NATIVE_TESTS)
 
     enable_testing()
 
+    add_executable(makers_lln_nays_tests
+            tests/NaysParserTests.cpp
+    )
+
+    target_link_libraries(makers_lln_nays_tests PRIVATE
+            makers_lln_nays
+            GTest::gtest_main
+    )
+
+    include(GoogleTest)
+
+    gtest_discover_tests(makers_lln_nays_tests)
+
 endif ()

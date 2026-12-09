@@ -39,7 +39,7 @@ namespace makerslln
                 return generateErrorResult("Invalid action");
             }
         }
-        
+
         bool NaysParser::isEndOfInput() const
         {
             return _cursor == nullptr || *_cursor == '\0';
@@ -60,7 +60,8 @@ namespace makerslln
                 isspace(static_cast<unsigned char>(*_cursor));
         }
 
-        FetchResult NaysParser::generateErrorResult(const char* message) const
+        FetchResult NaysParser::generateErrorResult(
+            const char* message) const
         {
             return {
                 FetchStatus::Error,
@@ -101,11 +102,6 @@ namespace makerslln
 
         Action NaysParser::parseAction()
         {
-            if (isEndOfToken())
-            {
-                return Action::None;
-            }
-
             switch (*_cursor)
             {
             case 'P':
@@ -116,6 +112,7 @@ namespace makerslln
                 }
 
                 return Action::Unrecognized;
+
             case '>':
                 ++_cursor;
                 return Action::OctaveUp;
@@ -131,11 +128,6 @@ namespace makerslln
 
         Note NaysParser::parseNote()
         {
-            if (isEndOfToken())
-            {
-                return Note::None;
-            }
-
             const char first = _cursor[0];
             const char second = _cursor[1];
 
@@ -251,11 +243,6 @@ namespace makerslln
         {
             const Note note = parseNote();
 
-            if (note == Note::None)
-            {
-                return generateErrorResult("Missing note");
-            }
-
             if (note == Note::Unrecognized)
             {
                 return generateErrorResult("Invalid note");
@@ -268,7 +255,8 @@ namespace makerslln
                 return generateErrorResult("Invalid note duration");
             }
 
-            return generateSuccessResult(Action::PlayNote, note, duration);
+            return generateSuccessResult(
+                Action::PlayNote, note, duration);
         }
 
         FetchResult NaysParser::parseSilenceInstruction()
@@ -284,7 +272,8 @@ namespace makerslln
                 Action::PlaySilence, Note::None, duration);
         }
 
-        FetchResult NaysParser::parseOctaveInstruction(Action action) const
+        FetchResult NaysParser::parseOctaveInstruction(
+            Action action) const
         {
             if (!isEndOfToken())
             {
@@ -293,6 +282,5 @@ namespace makerslln
 
             return generateSuccessResult(action);
         }
-
     }
 }

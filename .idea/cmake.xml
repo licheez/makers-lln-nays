@@ -4,6 +4,7 @@
     <configurations>
       <configuration PROFILE_NAME="Arduino AVR" ENABLED="true" CONFIG_NAME="Debug" GENERATION_OPTIONS="-DMAKERS_LLN_NATIVE_TESTS=OFF" />
       <configuration PROFILE_NAME="Native Tests" ENABLED="true" CONFIG_NAME="Debug" GENERATION_OPTIONS="-DMAKERS_LLN_NATIVE_TESTS=ON" />
+      <configuration PROFILE_NAME="Native Tests-Coverage" ENABLED="true" CONFIG_NAME="Debug" GENERATION_OPTIONS="-DMAKERS_LLN_NATIVE_TESTS=ON -DCMAKE_CXX_FLAGS=--coverage -DCMAKE_C_FLAGS=--coverage" />
     </configurations>
   </component>
 </project>
