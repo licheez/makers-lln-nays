@@ -19,6 +19,9 @@ add_library(makers_lln_nays STATIC
         src/NaysPlayer.h
         src/infrastructure/ArduinoAdapter.cpp
         src/infrastructure/ArduinoAdapter.h
+        src/NaysParser.cpp
+        src/NaysParser.h
+        src/NaysTypes.h
 )
 
 target_include_directories(makers_lln_nays PUBLIC src)
