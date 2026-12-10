@@ -55,15 +55,14 @@ NAYS (Note As You Sing) is a standalone Arduino library for playing melodies on 
 
 - The native coverage build passed all 93 Google Test cases. Tests cover validation, playback replacement, rejected requests, articulation, clock rollover, and all 84 note and octave combinations. The parser and player reached 100% of executable lines. The maintainer chose to keep CLion's GCC branch coverage reporting as configured, including compiler-generated exception branches.
 - Doxygen 1.14.0 generated HTML from the README and all files under `src/` without warnings in strict mode. The configuration is in `Doxyfile`.
-- The AVR library build passed. Arduino CLI 1.6.0 compiled `BasicMelody` with the local library for `arduino:avr:nano:cpu=atmega328`. The sketch used 5,218 bytes of program storage and 457 bytes of global RAM. Playback on physical hardware is still pending.
+- The AVR library build passed. Arduino CLI 1.6.0 compiled and uploaded the “Jingle Bells” version of `BasicMelody` to a classic Arduino Nano (`arduino:avr:nano:cpu=atmega328`). The sketch used 5,238 bytes of program storage and 477 bytes of global RAM. The maintainer confirmed successful playback on the Nano with a passive piezo buzzer.
 - The README covers installation, wiring, a minimal sketch, NAYS syntax, board support and melody string lifetime. The README sketch compiled for the Nano AVR, and the README badges and section icons follow the MakersLLN MRW style.
 - The Arduino Library Manager index had no matching library name or repository URL at the availability check. Arduino Lint 1.3.0 passed in strict submission mode with no errors or warnings on a copy without local build artifacts.
 
 ### Arduino Library Manager publication
 
-1. Upload and listen to `BasicMelody` on a Nano with a passive buzzer.
-2. Recheck that `MakersLlnNays` is available in the registry. Repeat `arduino-lint --library-manager submit --compliance strict`, the native tests, coverage, Doxygen generation, and Nano sketch compilation on the release candidate.
-3. Confirm `0.1.0` with the maintainer before publishing. With explicit authorization, tag and push the verified release, then submit the repository URL in `repositories.txt` via a pull request to [arduino/library-registry](https://github.com/arduino/library-registry/blob/main/README.md).
-4. After indexing, install the published version through Arduino Library Manager and recompile `BasicMelody` using that installation.
+1. Recheck that `MakersLlnNays` is available in the registry. Repeat `arduino-lint --library-manager submit --compliance strict`, the native tests, coverage, Doxygen generation, and Nano sketch compilation on the release candidate.
+2. Confirm `0.1.0` with the maintainer before publishing. With explicit authorization, tag and push the verified release, then submit the repository URL in `repositories.txt` via a pull request to [arduino/library-registry](https://github.com/arduino/library-registry/blob/main/README.md).
+3. After indexing, install the published version through Arduino Library Manager and recompile `BasicMelody` using that installation.
 
 Update this handoff only after an agreed milestone or explicit request. Distinguish accepted decisions from open proposals. Do not turn unconfirmed discussion into permanent requirements.

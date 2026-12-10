@@ -32,9 +32,10 @@ Manager.
 ## 🧩 Supported Boards
 
 The library declares support for the Arduino AVR architecture (`avr`).
-The example has been compiled for the classic Arduino Nano with an ATmega328P
-(`arduino:avr:nano:cpu=atmega328`). Playback on physical hardware is still
-pending, and other boards have not been verified.
+The `BasicMelody` example was compiled for a classic Arduino Nano with an
+ATmega328P (`arduino:avr:nano:cpu=atmega328`). The maintainer confirmed on that
+board that “Jingle Bells” plays on a passive piezo buzzer. Hardware validation
+covers this Nano configuration.
 
 ## 🔌 Buzzer Wiring
 
