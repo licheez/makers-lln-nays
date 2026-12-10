@@ -1,11 +1,11 @@
-#include <NaysPlayer.h>
+#include <MakersLlnNays.h>
 
 // Connect a passive piezo buzzer between digital pin 8 and GND.
 constexpr uint8_t buzzerPin = 8;
 makerslln::nays::NaysPlayer player(buzzerPin);
 
-// Keep the source alive for playback. Pa is a written rest.
-const char melody[] = "Mi Mi Pa So Fa Re Doo";
+// Opening phrase of the Jingle Bells chorus. Keep the source alive for playback.
+const char melody[] = "Mi Mi Mii Mi Mi Mii Mi So Doooh Reh Miiii";
 
 void setup()
 {
