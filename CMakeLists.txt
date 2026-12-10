@@ -65,6 +65,7 @@ if (MAKERS_LLN_NATIVE_TESTS)
 
     add_executable(makers_lln_nays_tests
             tests/NaysParserTests.cpp
+            tests/NaysPlayerTests.cpp
     )
 
     target_link_libraries(makers_lln_nays_tests PRIVATE

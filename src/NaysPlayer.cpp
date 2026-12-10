@@ -23,14 +23,56 @@
 #include "NaysPlayer.h"
 #include "infrastructure/ArduinoAdapter.h"
 
-// Two-level stringification expands configuration macros
-// before converting their values into string literals.
-// This keeps diagnostic messages consistent with the
-// configured limits without duplicating their values.
+/** @brief Stringifies a token after expansion by STRINGIFY. */
 #define STRINGIFY_IMPL(x) #x
+/** @brief Expands a configuration macro before stringifying its value. */
 #define STRINGIFY(x) STRINGIFY_IMPL(x)
 
 namespace arduino = makerslln::infrastructure::arduino;
+
+namespace
+{
+    /** @brief Equal-tempered frequencies from C7 to B7 in millihertz (A4 = 440 Hz). */
+    constexpr uint32_t octaveSevenFrequenciesMilliHertz[] = {
+        2093005, 2217461, 2349318, 2489016, 2637020, 2793826,
+        2959955, 3135963, 3322438, 3520000, 3729310, 3951066
+    };
+
+    /**
+     * @brief Converts a chromatic note and octave to a buzzer frequency.
+     * @param note A playable pitch from Note::Do through Note::Si.
+     * @param octave Octave in the supported range.
+     * @return Frequency in hertz, rounded to a whole number.
+     */
+    uint16_t noteFrequency(makerslln::nays::Note note, uint8_t octave)
+    {
+        // The Note enum reserves zero. Each lower octave halves the frequency.
+        const auto index = static_cast<uint8_t>(note) - 1;
+        // Combine the octave shift and millihertz conversion before rounding to Hz.
+        const uint32_t divisor = 1000UL << (7 - octave);
+        return (octaveSevenFrequenciesMilliHertz[index] + divisor / 2) / divisor;
+    }
+
+    /**
+     * @brief Checks whether the next timed instruction is a note.
+     * @param parser Copy of the playback parser positioned after the current note.
+     * @return True if the next note precedes any written silence or end of input.
+     */
+    bool nextTimedInstructionIsNote(makerslln::nays::NaysParser parser)
+    {
+        using namespace makerslln::nays;
+        // Octave changes consume no time and can occur between adjacent notes.
+        for (auto next = parser.fetch(); next.status == FetchStatus::Success;
+             next = parser.fetch())
+        {
+            if (next.action == Action::PlayNote)
+                return true;
+            if (next.action == Action::PlaySilence)
+                return false;
+        }
+        return false;
+    }
+}
 
 namespace makerslln
 {
@@ -93,12 +135,19 @@ namespace makerslln
             return nullptr;
         }
 
-        const char* NaysPlayer::play(const char* melody)
+        PlayResult NaysPlayer::play(const char* melody)
         {
-            // TODO: Validate the melody and initialize playback.
-            (void)melody;
+            // Validate before touching the buzzer or moving the playback cursor.
+            const ValidationResult result = validate(melody);
+            if (result.errorMessage != nullptr)
+                return {result.errorMessage, result.errorPosition};
 
-            return "Playback not implemented";
+            stop();
+            _parser.load(melody);
+            // A zero-length slot lets the next sync() fetch immediately.
+            _slotDuration = 0;
+            _isPlaying = true;
+            return {nullptr, 0};
         }
 
         void NaysPlayer::stop()
@@ -108,8 +157,10 @@ namespace makerslln
             if (!_isPlaying)
                 return;
 
-            arduino::noTone(_pin);
+            if (_toneActive)
+                arduino::noTone(_pin);
 
+            _toneActive = false;
             _isPlaying = false;
         }
 
@@ -120,22 +171,79 @@ namespace makerslln
 
         void NaysPlayer::sync()
         {
-            // TODO: Advance playback according to elapsed time.
-        }
+            if (!_isPlaying)
+                return;
 
-        ValidationResult NaysPlayer::validate(const char* melody)
-        {
-            // Reuse the playback parser to avoid allocating
-            // a second parser or storing parsed instructions.
-            _parser.load(melody);
+            const uint32_t now = arduino::millis();
+            // Unsigned subtraction keeps elapsed time valid across clock rollover.
+            const uint32_t elapsed = now - _slotStart;
+            // End the audible portion first. The remaining slot is the gap.
+            if (_toneActive && elapsed >= _toneDuration)
+            {
+                arduino::noTone(_pin);
+                _toneActive = false;
+            }
 
-            // Simulate relative octave changes locally,
-            // without modifying the stored player octave.
-            uint8_t octave = _octave;
+            if (elapsed < _slotDuration)
+                return;
 
             while (true)
             {
                 const FetchResult result = _parser.fetch();
+                if (result.status != FetchStatus::Success)
+                {
+                    stop();
+                    return;
+                }
+
+                if (result.action == Action::OctaveUp ||
+                    result.action == Action::OctaveDown)
+                {
+                    // Recheck the limit in case setOctave() was called since validation.
+                    const int step = result.action == Action::OctaveUp ? 1 : -1;
+                    if (setOctave(_octave + step) != nullptr)
+                    {
+                        stop();
+                        return;
+                    }
+                    continue;
+                }
+
+                _slotStart = now;
+                // There are 16 duration units per beat. Use 32-bit arithmetic
+                // for the numerator on AVR, where int is 16 bits.
+                _slotDuration = static_cast<uint8_t>(result.duration) * 60000UL /
+                    (16UL * _tempo);
+
+                if (result.action == Action::PlayNote)
+                {
+                    _toneDuration = _slotDuration;
+                    if (nextTimedInstructionIsNote(_parser))
+                    {
+                        // Shorten the sound while preserving the full rhythmic slot.
+                        const uint16_t tenth = _slotDuration / 10;
+                        _toneDuration -= tenth < 10 ? tenth : 10;
+                    }
+                    arduino::tone(_pin, noteFrequency(result.note, _octave));
+                    _toneActive = true;
+                }
+                return;
+            }
+        }
+
+        ValidationResult NaysPlayer::validate(const char* melody) const
+        {
+            NaysParser parser;
+            parser.load(melody);
+
+            // Simulate relative octave changes locally,
+            // without modifying the stored player octave.
+            uint8_t octave = _octave;
+            bool hasInstruction = false;
+
+            while (true)
+            {
+                const FetchResult result = parser.fetch();
 
                 // Preserve both diagnostic fields returned
                 // by the parser and stop at the first error.
@@ -148,7 +256,9 @@ namespace makerslln
                 // Reaching the end of the source without
                 // encountering an error completes validation.
                 if (result.status == FetchStatus::EndOfInput)
-                    return {nullptr, 0};
+                    return {hasInstruction ? nullptr : "Empty melody", 0};
+
+                hasInstruction = true;
 
                 // Relative octave commands require semantic
                 // validation because the parser does not

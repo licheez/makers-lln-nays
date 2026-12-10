@@ -1,3 +1,9 @@
+/**
+ * @file ArduinoAdapter.cpp
+ * @brief Bridges the player hardware operations to the Arduino core.
+ * @see ArduinoAdapter.h
+ */
+
 #include "ArduinoAdapter.h"
 #include <Arduino.h>
 
@@ -9,6 +15,7 @@ namespace makerslln
         {
             void pinMode(const uint8_t pin, const PinMode mode)
             {
+                // Translate the adapter enum to the Arduino core constants.
                 switch (mode)
                 {
                 case PinMode::Input:

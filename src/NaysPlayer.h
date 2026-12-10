@@ -74,6 +74,7 @@ namespace makerslln
              * @brief Returns the stored octave.
              *
              * @return Octave number within the supported range.
+             * @note Octave commands encountered during playback update this value.
              */
             uint8_t octave() const
             {
@@ -140,8 +141,13 @@ namespace makerslln
              * @param melody Pointer to a null-terminated
              * string containing NAYS musical instructions.
              *
-             * @return nullptr on success, or a non-owning
-             * error message if validation fails.
+             * @return Playback startup result, including the byte offset
+             * of a validation error when applicable.
+             *
+             * @details A valid melody replaces the current playback and starts
+             * on the next call to sync(). A validation failure preserves the
+             * current playback. Null, empty, and whitespace-only sources
+             * report an error at offset zero.
              *
              * @note The melody is not copied. The caller
              * retains ownership of the source string.
@@ -153,7 +159,7 @@ namespace makerslln
              * @see sync()
              * @see stop()
              */
-            const char* play(const char* melody);
+            PlayResult play(const char* melody);
 
             /**
              * @brief Stops the current playback.
@@ -180,9 +186,15 @@ namespace makerslln
              * musical instruction has completed its duration.
              * Returns control to the caller without waiting
              * for a musical duration to elapse.
+             * Consecutive notes are separated by a gap of up to 10 ms,
+             * capped at 10% of the first note's duration and taken from
+             * that note's time slot. Octave commands consume no time.
              *
              * @note This method must be called regularly,
-             * typically from the Arduino loop() function.
+             * typically from the Arduino loop() function. Timing resolution,
+             * including whether a gap is audible, depends on that call interval.
+             * Each slot starts when sync() processes its instruction. A late
+             * call can therefore delay the start of the next slot.
              *
              * @see play()
              * @see isPlaying()
@@ -213,12 +225,13 @@ namespace makerslln
              */
             bool _isPlaying = false;
 
+            uint32_t _slotStart = 0; ///< Clock reading at the start of the current time slot, in ms.
+            uint16_t _slotDuration = 0; ///< Full slot duration in ms, or zero before the first slot.
+            uint16_t _toneDuration = 0; ///< Sounding portion of a note slot in ms.
+            bool _toneActive = false; ///< Whether the buzzer is currently sounding.
+
             /**
-             * @brief Stateful parser used for melody validation
-             * and incremental playback.
-             *
-             * @note The same parser instance is reused for
-             * both operations to minimize memory consumption.
+             * @brief Stateful parser used for incremental playback.
              */
             NaysParser _parser;
 
@@ -228,6 +241,7 @@ namespace makerslln
              * @details Checks the syntax of every musical
              * instruction and verifies that relative octave
              * changes remain within the supported range.
+             * Rejects sources that contain no instructions.
              * Validation stops at the first detected error.
              *
              * @param melody Pointer to a null-terminated
@@ -237,16 +251,13 @@ namespace makerslln
              * message on success, or an error message and
              * source position on failure.
              *
-             * @note Does not generate any sound or modify
-             * the stored tempo or octave.
-             *
-             * @warning Modifies the internal parser state.
-             * The source must be loaded again before playback.
+             * @note Uses a local parser and a simulated octave so the
+             * current playback can continue if validation fails.
              *
              * @see ValidationResult
              * @see NaysParser::fetch()
              */
-            ValidationResult validate(const char* melody);
+            ValidationResult validate(const char* melody) const;
         };
     } // nays
 } // makerslln

@@ -166,6 +166,13 @@ namespace makerslln
             uint16_t errorPosition; ///< Error offset; zero on success.
         };
 
+        /** @brief Result of a request to start melody playback. */
+        struct PlayResult
+        {
+            const char* errorMessage; ///< Non-owning error message, or nullptr on success.
+            uint16_t errorPosition; ///< Zero-based byte offset, or zero if no location applies.
+        };
+
     }
 }
 
